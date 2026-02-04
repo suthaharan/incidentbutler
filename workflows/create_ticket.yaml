@@ -1,0 +1,73 @@
+name: create_incident_record
+description: Creates an incident record in Elasticsearch (Jira integration disabled)
+version: 1.0
+
+trigger:
+  type: agent_action
+  agent: action
+  condition: "severity != 'low'"
+
+inputs:
+  - name: incident_id
+    type: string
+    required: true
+    description: Unique incident identifier
+  
+  - name: severity
+    type: string
+    required: true
+    enum: [critical, high, medium, low]
+  
+  - name: summary
+    type: string
+    required: true
+    description: Incident summary
+  
+  - name: description
+    type: string
+    required: true
+    description: Detailed incident description
+  
+  - name: affected_services
+    type: array
+    required: true
+    items:
+      type: string
+  
+  - name: root_cause
+    type: string
+    required: false
+
+steps:
+  - name: create_incident_record
+    type: elasticsearch_index
+    index: incidents-2024
+    document:
+      "@timestamp": ${NOW()}
+      incident_id: ${inputs.incident_id}
+      severity: ${inputs.severity}
+      status: "open"
+      service: ${inputs.affected_services[0]}
+      root_cause: ${inputs.root_cause || "Under investigation"}
+      summary: ${inputs.summary}
+      description: ${inputs.description}
+      affected_services: ${inputs.affected_services}
+      detected_at: ${NOW()}
+  
+  - name: log_action
+    type: elasticsearch_index
+    index: incidents-actions
+    document:
+      action: "create_incident_record"
+      incident_id: ${inputs.incident_id}
+      status: "success"
+      timestamp: ${NOW()}
+      severity: ${inputs.severity}
+
+outputs:
+  - name: incident_record_id
+    value: ${inputs.incident_id}
+  
+  - name: status
+    value: "success"
+

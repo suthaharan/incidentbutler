@@ -1,0 +1,134 @@
+name: notify_slack
+description: Posts incident summary to Slack
+version: 1.0
+
+trigger:
+  type: agent_action
+  agent: action
+  condition: "severity != 'low'"
+
+inputs:
+  - name: incident_id
+    type: string
+    required: true
+  
+  - name: severity
+    type: string
+    required: true
+    enum: [critical, high, medium, low]
+  
+  - name: summary
+    type: string
+    required: true
+  
+  - name: affected_services
+    type: array
+    required: true
+    items:
+      type: string
+  
+  - name: root_cause
+    type: string
+    required: false
+  
+  - name: incident_record_id
+    type: string
+    required: false
+
+steps:
+  - name: format_message
+    type: transform
+    script: |
+      severity_emoji = {
+        "critical": "🔴",
+        "high": "🟠",
+        "medium": "🟡",
+        "low": "🟢"
+      }
+      
+      emoji = severity_emoji[inputs.severity] || "⚪"
+      
+      blocks = [
+        {
+          type: "header",
+          text: {
+            type: "plain_text",
+            text: emoji + " " + inputs.severity.toUpperCase() + " Incident: " + inputs.incident_id
+          }
+        },
+        {
+          type: "section",
+          text: {
+            type: "mrkdwn",
+            text: inputs.summary
+          }
+        }
+      ]
+      
+      if (inputs.affected_services && inputs.affected_services.length > 0) {
+        blocks.push({
+          type: "section",
+          fields: [
+            {
+              type: "mrkdwn",
+              text: "*Affected Services:*\n" + inputs.affected_services.join(", ")
+            }
+          ]
+        })
+      }
+      
+      if (inputs.root_cause) {
+        blocks.push({
+          type: "section",
+          text: {
+            type: "mrkdwn",
+            text: "*Root Cause:*\n" + inputs.root_cause
+          }
+        })
+      }
+      
+      if (inputs.incident_record_id) {
+        blocks.push({
+          type: "section",
+          text: {
+            type: "mrkdwn",
+            text: "*Incident ID:* " + inputs.incident_record_id
+          }
+        })
+      }
+      
+      return {
+        text: "Incident: " + inputs.incident_id,
+        blocks: blocks
+      }
+  
+  - name: post_to_slack
+    type: http_request
+    method: POST
+    url: "https://slack.com/api/chat.postMessage"
+    headers:
+      Authorization: "Bearer ${SLACK_BOT_TOKEN}"
+      Content-Type: "application/json"
+    body:
+      channel: ${SLACK_CHANNEL}
+      blocks: ${steps.format_message.output.blocks}
+      text: ${steps.format_message.output.text}
+    on_error: continue
+  
+  - name: log_result
+    type: elasticsearch_index
+    index: incidents-actions
+    document:
+      action: "notify_slack"
+      incident_id: ${inputs.incident_id}
+      slack_message_id: ${steps.post_to_slack.output.ts || "failed"}
+      status: ${steps.post_to_slack.output.ok ? "success" : "failed"}
+      timestamp: ${NOW()}
+
+outputs:
+  - name: slack_message_id
+    value: ${steps.post_to_slack.output.ts}
+  
+  - name: channel
+    value: ${SLACK_CHANNEL}
+

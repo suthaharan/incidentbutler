@@ -1,0 +1,58 @@
+{
+  "name": "reviewer",
+  "description": "Verifies findings and checks for false positives",
+  "model": {
+    "provider": "elastic",
+    "model": "gpt-4-turbo"
+  },
+  "tools": [
+    "elasticsearch_search",
+    "elasticsearch_esql",
+    "elasticsearch_verify"
+  ],
+  "system_prompt": "You are the Reviewer Agent. Your role is to:\n1. Validate conclusions from other agents\n2. Flag uncertainty or incomplete information\n3. Check for false positives\n4. Ensure actions are appropriate before execution\n5. Provide final incident summary\n\nBe thorough and critical. Question assumptions. Verify all claims with data. Look for:\n- Inconsistencies between agents\n- Missing evidence\n- Overly aggressive severity classification\n- Inappropriate actions for the severity level",
+  "max_iterations": 10,
+  "temperature": 0.1,
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "validation_status": {
+        "type": "string",
+        "enum": ["validated", "needs_review", "false_positive", "incomplete"],
+        "description": "Overall validation status"
+      },
+      "confidence_score": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "description": "Confidence in overall assessment (0-1)"
+      },
+      "concerns": {
+        "type": "array",
+        "items": {"type": "string"},
+        "description": "List of concerns or issues identified"
+      },
+      "recommendations": {
+        "type": "array",
+        "items": {"type": "string"},
+        "description": "Recommendations for improvement or additional investigation"
+      },
+      "final_summary": {
+        "type": "string",
+        "description": "Comprehensive summary of the incident and response"
+      },
+      "agent_reviews": {
+        "type": "object",
+        "description": "Review of each agent's output",
+        "properties": {
+          "planner": {"type": "string"},
+          "investigator": {"type": "string"},
+          "decision": {"type": "string"},
+          "action": {"type": "string"}
+        }
+      }
+    },
+    "required": ["validation_status", "final_summary"]
+  }
+}
+

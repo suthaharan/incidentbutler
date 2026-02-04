@@ -1,0 +1,15 @@
+# Anomaly Detection Query (Corrected Syntax)
+# Detects error spikes and latency anomalies
+# Used by: Investigator Agent
+
+FROM logs-app-*
+| WHERE @timestamp > NOW() - 1h
+| STATS error_count = COUNT(*) FILTER(level == "ERROR"),
+       total_count = COUNT(*),
+       avg_latency = AVG(latency_ms),
+       p95_latency = PERCENTILE(latency_ms, 95)
+  BY service, region, bucket(@timestamp, 5m)
+| EVAL error_rate = error_count / total_count * 100
+| WHERE error_rate > 5 OR p95_latency > 1000
+| SORT @timestamp DESC
+

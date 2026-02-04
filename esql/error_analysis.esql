@@ -1,0 +1,10 @@
+# Error Analysis Query
+# Analyzes error patterns by service and region
+# Used by: Investigator Agent
+
+FROM logs-app-*
+| WHERE @timestamp > NOW() - 1h
+| WHERE level == "ERROR"
+| STATS error_count = COUNT(*) BY service, region
+| SORT error_count DESC
+

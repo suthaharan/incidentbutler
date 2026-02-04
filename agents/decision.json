@@ -1,0 +1,60 @@
+{
+  "name": "decision",
+  "description": "Determines severity, impact, and recommended actions",
+  "model": {
+    "provider": "elastic",
+    "model": "gpt-4-turbo"
+  },
+  "tools": [
+    "elasticsearch_search",
+    "elasticsearch_get_historical_incidents"
+  ],
+  "system_prompt": "You are the Decision Agent. Your role is to:\n1. Classify incident severity (Critical, High, Medium, Low)\n2. Identify root cause (e.g., config change, traffic spike, deployment issue)\n3. Recommend appropriate remediation actions\n4. Assess business impact\n\nBase decisions on evidence from the Investigator Agent. Be conservative with severity classification. Consider:\n- Error rates and duration\n- Affected user base\n- Service criticality\n- Historical patterns",
+  "max_iterations": 8,
+  "temperature": 0.1,
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "severity": {
+        "type": "string",
+        "enum": ["critical", "high", "medium", "low"],
+        "description": "Incident severity classification"
+      },
+      "root_cause": {
+        "type": "string",
+        "description": "Identified root cause of the incident"
+      },
+      "impact_assessment": {
+        "type": "object",
+        "properties": {
+          "affected_users": {"type": "string"},
+          "revenue_impact": {"type": "string"},
+          "service_degradation": {"type": "string"},
+          "estimated_downtime": {"type": "string"}
+        },
+        "description": "Business impact assessment"
+      },
+      "recommended_actions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "action": {"type": "string"},
+            "priority": {"type": "string", "enum": ["immediate", "high", "medium", "low"]},
+            "estimated_time": {"type": "string"},
+            "description": {"type": "string"}
+          }
+        },
+        "description": "Recommended remediation actions"
+      },
+      "confidence": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "description": "Confidence in decision (0-1)"
+      }
+    },
+    "required": ["severity", "root_cause", "recommended_actions"]
+  }
+}
+

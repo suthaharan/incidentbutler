@@ -1,0 +1,21 @@
+# Correlation Query
+# Correlates errors with metrics (CPU, memory, etc.)
+# Used by: Investigator Agent
+
+FROM logs-app-*
+| WHERE @timestamp > NOW() - 2h
+| WHERE level == "ERROR"
+| STATS error_count = COUNT(*) BY service, region, bucket(@timestamp, 5m)
+| JOIN
+    [FROM metrics-*
+     | WHERE @timestamp > NOW() - 2h
+     | STATS cpu_avg = AVG(metric_value) FILTER(metric_name == "cpu_usage"),
+            mem_avg = AVG(metric_value) FILTER(metric_name == "memory_usage")
+       BY service, region, bucket(@timestamp, 5m)]
+  ON service, region, @timestamp
+| WHERE error_count > 50 OR cpu_avg > 80
+| STATS error_spike = MAX(error_count),
+       cpu_spike = MAX(cpu_avg),
+       correlation_score = CORRELATION(error_count, cpu_avg)
+  BY service, region
+

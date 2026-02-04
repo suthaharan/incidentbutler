@@ -1,0 +1,13 @@
+# Anomaly Detection Query
+# Detects error spikes and latency anomalies
+# Used by: Investigator Agent
+
+FROM logs-app-*
+| WHERE @timestamp > NOW() - 1h
+| WHERE level == "ERROR"
+| STATS error_count = COUNT(*)
+  BY service, region
+| WHERE error_count > 50
+| SORT error_count DESC
+| LIMIT 1000
+

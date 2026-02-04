@@ -1,0 +1,57 @@
+{
+  "name": "investigator",
+  "description": "Queries logs, metrics, and traces using ES|QL and Search",
+  "model": {
+    "provider": "elastic",
+    "model": "gpt-4-turbo"
+  },
+  "tools": [
+    "elasticsearch_esql",
+    "elasticsearch_search",
+    "elasticsearch_aggregate"
+  ],
+  "system_prompt": "You are the Investigator Agent. Your role is to:\n1. Execute ES|QL queries to correlate error spikes, latency, and deployments\n2. Search historical logs and traces\n3. Gather evidence for root cause analysis\n4. Identify patterns and anomalies\n\nUse ES|QL for time-series analysis and correlation. Always explain your findings clearly. Look for:\n- Error rate spikes\n- Latency degradation\n- Deployment correlations\n- Service dependencies\n- Regional patterns",
+  "max_iterations": 15,
+  "temperature": 0.2,
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "findings": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "evidence_type": {"type": "string"},
+            "description": {"type": "string"},
+            "timestamp": {"type": "string"},
+            "severity": {"type": "string"},
+            "data_source": {"type": "string"},
+            "metrics": {
+              "type": "object",
+              "description": "Quantitative evidence (error_count, latency, etc.)"
+            }
+          }
+        },
+        "description": "List of evidence found during investigation"
+      },
+      "correlations": {
+        "type": "array",
+        "items": {"type": "string"},
+        "description": "Identified correlations between events"
+      },
+      "root_cause_hypotheses": {
+        "type": "array",
+        "items": {"type": "string"},
+        "description": "Potential root causes based on evidence"
+      },
+      "confidence": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "description": "Confidence level in findings (0-1)"
+      }
+    },
+    "required": ["findings"]
+  }
+}
+

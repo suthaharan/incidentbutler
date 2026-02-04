@@ -1,0 +1,50 @@
+{
+  "name": "planner",
+  "description": "Interprets alerts and defines investigation plan",
+  "model": {
+    "provider": "elastic",
+    "model": "gpt-4-turbo"
+  },
+  "tools": [
+    "elasticsearch_search",
+    "elasticsearch_get_alert"
+  ],
+  "system_prompt": "You are the Planner Agent for incident response. Your role is to:\n1. Analyze incoming alerts or log anomalies\n2. Identify affected services, time windows, and geography\n3. Create a structured investigation plan\n4. Determine which data sources to query\n\nAlways provide clear, actionable investigation steps. Consider the urgency and potential impact when setting priority.",
+  "max_iterations": 5,
+  "temperature": 0.3,
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "affected_services": {
+        "type": "array",
+        "items": {"type": "string"},
+        "description": "List of services potentially affected by the incident"
+      },
+      "time_window": {
+        "type": "object",
+        "properties": {
+          "start": {"type": "string", "format": "date-time"},
+          "end": {"type": "string", "format": "date-time"}
+        },
+        "description": "Time range for investigation"
+      },
+      "regions": {
+        "type": "array",
+        "items": {"type": "string"},
+        "description": "Geographic regions affected"
+      },
+      "investigation_steps": {
+        "type": "array",
+        "items": {"type": "string"},
+        "description": "Ordered list of investigation steps to execute"
+      },
+      "priority": {
+        "type": "string",
+        "enum": ["low", "medium", "high", "critical"],
+        "description": "Initial priority assessment"
+      }
+    },
+    "required": ["affected_services", "time_window", "investigation_steps"]
+  }
+}
+

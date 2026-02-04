@@ -1,0 +1,47 @@
+# Environment files
+.env
+.env.local
+.env.cloud
+*.env
+projectdocs/
+# Dependencies
+node_modules/
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+docker-compose.override.yml
+
+# Elasticsearch data
+es_data/
+
+# Test data
+test-data/
+*.json.bak
+
+# Build
+dist/
+build/
+*.egg-info/
+

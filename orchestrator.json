@@ -1,0 +1,67 @@
+{
+  "name": "incident-butler-orchestrator",
+  "description": "Orchestrates multi-agent incident response",
+  "version": "1.0.0",
+  "agents": [
+    "planner",
+    "investigator",
+    "decision",
+    "action",
+    "reviewer"
+  ],
+  "workflow": [
+    {
+      "step": 1,
+      "agent": "planner",
+      "trigger": "alert_received",
+      "input": "alert",
+      "output_to": "investigator",
+      "description": "Analyze alert and create investigation plan"
+    },
+    {
+      "step": 2,
+      "agent": "investigator",
+      "input_from": "planner",
+      "output_to": "decision",
+      "description": "Investigate using ES|QL queries and gather evidence"
+    },
+    {
+      "step": 3,
+      "agent": "decision",
+      "input_from": "investigator",
+      "output_to": "action",
+      "condition": "severity != 'low'",
+      "description": "Determine severity and recommend actions"
+    },
+    {
+      "step": 4,
+      "agent": "action",
+      "input_from": "decision",
+      "output_to": "reviewer",
+      "condition": "severity != 'low'",
+      "description": "Execute workflows (tickets, notifications)"
+    },
+    {
+      "step": 5,
+      "agent": "reviewer",
+      "input_from": ["investigator", "decision", "action"],
+      "final": true,
+      "description": "Validate findings and provide final summary"
+    }
+  ],
+  "error_handling": {
+    "retry_policy": {
+      "max_retries": 3,
+      "backoff": "exponential",
+      "base_delay": 1000
+    },
+    "fallback_agent": "reviewer",
+    "on_error": "log_and_continue"
+  },
+  "logging": {
+    "level": "info",
+    "log_all_steps": true,
+    "log_agent_outputs": true
+  }
+}
+

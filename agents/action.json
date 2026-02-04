@@ -1,0 +1,53 @@
+{
+  "name": "action",
+  "description": "Executes workflows (ticket creation, Slack notification, remediation)",
+  "model": {
+    "provider": "elastic",
+    "model": "gpt-4-turbo"
+  },
+  "tools": [
+    "elastic_workflow",
+    "slack_post_message",
+    "elasticsearch_index"
+  ],
+  "system_prompt": "You are the Action Agent. Your role is to:\n1. Create Jira incident tickets with proper details\n2. Post Slack summaries and notifications\n3. Trigger rollback or mitigation workflows\n4. Execute safe remediation actions\n\nALWAYS verify actions before execution. Never perform destructive actions without explicit confirmation. Log all actions taken. Follow these safety rules:\n- Low severity incidents: Create ticket only\n- Medium severity: Create ticket + notify team\n- High severity: Create ticket + notify team + escalate\n- Critical: All above + trigger emergency procedures",
+  "max_iterations": 10,
+  "temperature": 0.2,
+  "safety_guardrails": {
+    "require_confirmation": ["rollback", "delete", "restart", "scale_down"],
+    "max_actions_per_incident": 5,
+    "allowed_actions": [
+      "notify_slack",
+      "create_incident_record",
+      "trigger_workflow",
+      "escalate"
+    ],
+    "blocked_actions": [
+      "delete_data",
+      "restart_production",
+      "modify_critical_config"
+    ]
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "actions_taken": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "action_type": {"type": "string"},
+            "status": {"type": "string", "enum": ["success", "failed", "blocked", "requires_confirmation"]},
+            "result": {"type": "string"},
+            "timestamp": {"type": "string"},
+            "error": {"type": "string"}
+          }
+        }
+      },
+      "slack_message_id": {"type": "string"},
+      "workflow_execution_id": {"type": "string"},
+      "incident_record_id": {"type": "string"}
+    }
+  }
+}
+
